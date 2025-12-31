@@ -1,48 +1,4 @@
-# passage_speed_graph
-┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-│ [APP HEADER]  Passage Graph Planner                                                         │
-│  Project/Plan: [txtPlanName]   Last Saved: [lblLastSaved]   [btnSave] [btnLoad] [btnExport]  │
-├───────────────────────────────────────┬──────────────────────────────────────────────────────┤
-│ [LEFT PANEL: INPUT & CONTROLS]        │ [RIGHT PANEL: GRAPH + INSIGHTS]                      │
-│                                       │                                                      │
-│  A) Passage Parameters                │  D) Passage Graph Canvas                             │
-│  ETD:         [dtETD]                 │  ┌────────────────────────────────────────────────┐  │
-│  Total Dist:  [numTotalDist] (NM)     │  │ [cvGraph]                                       │  │
-│  Target ETA:  [dtTargetETA] (opt)     │  │  - X: Time from ETD                              │  │
-│  Timezone:    [ddlTZ] (default +08)   │  │  - Y: Distance to Run (NM)                       │  │
-│                                       │  │  - Line: Actual profile (segments)              │  │
-│  B) Segments                          │  │  - Line: Average SOA (dashed)                    │  │
-│  Input Mode:  (•) Table  ( ) CSV      │  │  - Zones: current/tidal annotations              │  │
-│                                       │  │  - Markers: ETD/ETA/Gates/RV                     │  │
-│  ┌─────────────────────────────────┐  │  └────────────────────────────────────────────────┘  │
-│  │ [tblSegments]                   │  │                                                      │
-│  │ Seg | Name | Dist | Plan | Cur  │  │  [Graph Hover Tooltip] (appears near cursor)        │
-│  │  1  | ...  | ...  | ...  | ...  │  │  ┌───────────────────────────────┐                 │
-│  │ [+ Add] [– Remove] [Reorder]    │  │  │ Time from ETD:  06:00 (h:mm)   │                 │
-│  └─────────────────────────────────┘  │  │ Date/Time:      2025-12-25 1400 │                 │
-│                                       │  │ Dist to Run:    155.0 NM        │                 │
-│  C) Annotations & Events              │  │ SOA (segment):  12.0 kn          │                 │
-│  Current Zones: [btnAddZone]          │  │ Segment:        FairwayOuter...  │                 │
-│  Events/Gates:  [btnAddEvent]         │  │ Ahead/Behind:   +3.2 NM behind   │                 │
-│                                       │  └───────────────────────────────┘                 │
-│  ┌─────────────────────────────────┐  │                                                      │
-│  │ [lstAnnotations]                │  │  E) KPIs / Summary Cards                            │
-│  │ - Zone#1: Unfavourable 12–16h   │  │  ┌──────────┐ ┌──────────┐ ┌──────────┐            │
-│  │ - RV#1:  26 Dec 0800Z           │  │  │Passage   │ │Average   │ │ETA        │            │
-│  │ - Gate: Arrival Gate 2NM out    │  │  │Time      │ │SOA        │ │Computed   │            │
-│  └─────────────────────────────────┘  │  └──────────┘ └──────────┘ └──────────┘            │
-│                                       │  ┌──────────┐ ┌──────────┐ ┌──────────┐            │
-│  [btnCompute] [btnReset]              │  │Required  │ │Δ vs Plan │ │Ahead/Behind│            │
-│                                       │  │Avg SOA   │ │Avg SOA   │ │@ time t   │            │
-│                                       │  └──────────┘ └──────────┘ └──────────┘            │
-│                                       │                                                      │
-│                                       │  F) Segment Results Table (read-only)               │
-│                                       │  [tblSegmentResults]                                │
-└───────────────────────────────────────┴──────────────────────────────────────────────────────┘
 
-Berikut ialah teks **README.md** yang kemas, formal, dan selari dengan prinsip BR45 / navigasi profesional, sesuai untuk projek *Passage Graph Planner* anda. Anda boleh salin terus tanpa ubah format.
-
----
 
 # Passage Graph Planner
 
@@ -197,10 +153,3 @@ Ia **tidak** menggantikan:
 
 This application is provided as a **planning and monitoring aid only**.
 The user remains fully responsible for safe navigation, compliance with regulations, and the use of official navigational publications and systems.
-
----
-
-Jika anda mahu, saya juga boleh:
-
-* menyesuaikan README ini untuk **projek akademik / TLDM / ISO-style documentation**, atau
-* ringkaskan versi “executive summary” untuk pembentangan atau proposal.
