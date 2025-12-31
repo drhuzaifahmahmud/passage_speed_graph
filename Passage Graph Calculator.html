@@ -1,0 +1,1526 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Passage Graph Planner</title>
+  <style>
+    :root{
+      --bg:#ffffff; --text:#111; --muted:#666; --border:#e6e6e6;
+      --panel:#fff; --chip:#f6f6f6; --btn:#111;
+      --shadow:0 8px 18px rgba(0,0,0,.06);
+      --r:14px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    .topbar{
+      height:56px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 16px; gap:12px;
+    }
+    .brand{display:flex; align-items:center; gap:14px}
+    .brand b{font-size:16px}
+    .meta{display:flex; align-items:center; gap:12px; color:var(--muted); font-size:12px}
+    .meta .pill{padding:2px 10px; border:1px solid var(--border); border-radius:999px; background:var(--chip); color:#444}
+    .actions{display:flex; gap:8px; flex-wrap:wrap}
+    .btn{
+      padding:8px 10px; border:1px solid var(--border); border-radius:12px;
+      background:#fff; color:#111; cursor:pointer; font-size:12px;
+    }
+    .btn.primary{background:var(--btn); color:#fff; border-color:#111}
+    .container{padding:14px 16px}
+    .layout{
+      display:grid; grid-template-columns:var(--left-w, 380px) 10px 1fr;
+      gap:14px; align-items:start;
+    }
+    .resizer{
+      width:10px; cursor:col-resize; border-radius:99px;
+      background:linear-gradient(90deg, transparent 30%, #ddd 30%, #ddd 70%, transparent 70%);
+      border:1px solid var(--border);
+      box-shadow:var(--shadow);
+      height:100%;
+      align-self:stretch;
+    }
+    @media (max-width:1100px){
+      .layout{grid-template-columns:1fr}
+      .resizer{display:none}
+    }
+    .card{
+      border:1px solid var(--border); border-radius:var(--r); background:var(--panel);
+      box-shadow:var(--shadow);
+    }
+    .card .hd{
+      padding:10px 12px; border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .card .hd b{font-size:13px}
+    .card .bd{padding:12px}
+    .sec{margin-bottom:14px}
+    .sec h3{margin:0 0 8px; font-size:12px; color:#111}
+    .label{font-size:12px; color:#333; margin:10px 0 6px}
+    input, select{
+      width:100%; padding:9px 10px; border:1px solid var(--border);
+      border-radius:12px; font-size:13px; outline:none; background:#fff;
+    }
+    input:focus, select:focus{border-color:#bbb}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+    .small{font-size:12px; color:var(--muted); line-height:1.35}
+    .tabs{display:flex; gap:10px; align-items:center; margin:6px 0 10px}
+    .tabs label{font-size:12px; color:#333; display:flex; gap:6px; align-items:center}
+    table{width:100%; border-collapse:collapse}
+    th,td{font-size:12px; text-align:left; padding:8px 8px; border-bottom:1px solid var(--border); vertical-align:top}
+    th{color:#333; font-weight:600; background:#fafafa}
+    td input{padding:7px 8px; border-radius:10px; font-size:12px}
+    .tmini th,.tmini td{padding:7px 8px}
+    .segActions{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+    .segActions .btn{border-radius:12px}
+    .footBtns{display:flex; gap:10px; margin-top:12px}
+    .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px}
+    .stat{
+      border:1px solid var(--border); border-radius:14px; padding:10px; background:#fff;
+      min-height:58px;
+    }
+    .stat .k{font-size:11px; color:#333; font-weight:600}
+    .stat .v{font-size:13px; margin-top:4px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+    .warn{margin-top:8px; padding:8px 10px; border:1px solid #f1d0a6; background:#fff7ea; border-radius:12px; font-size:12px; color:#6b4a11}
+    /* Graph area */
+    .graphWrap{padding:12px}
+    .graphTop{
+      display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:8px;
+    }
+    .graphTop b{font-size:13px}
+    .checks{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+    .checks label{font-size:12px; color:#333; display:flex; gap:6px; align-items:center}
+    canvas{
+      width:100%; height:auto; border:1px solid var(--border);
+      border-radius:14px; background:#fff; display:block;
+    }
+    .legend{
+      display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:8px; color:#333; font-size:12px
+    }
+    .eventList{margin-top:10px; border:1px solid var(--border); border-radius:14px; background:#fff; padding:8px}
+    .eventRow{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; padding:6px 6px; border-radius:10px}
+    .eventRow:nth-child(odd){background:#fafafa}
+    .eventMeta{font-size:12px; color:#444; line-height:1.4}
+    .eventTitle{font-size:12px; font-weight:700; color:#111}
+    .eventActions button{border-radius:10px; padding:4px 8px; font-size:12px}
+    .hidden{display:none !important}
+    .dot{display:inline-block; width:10px; height:10px; border-radius:3px; border:1px solid #111; background:#111}
+    .dash{display:inline-block; width:18px; height:0; border-top:2px dashed #111; position:relative; top:-2px}
+    .zone{display:inline-block; width:18px; height:10px; border-radius:3px; border:1px solid #111; background:#fff}
+    .hint{margin-top:6px; font-size:12px; color:var(--muted)}
+    /* Tooltip */
+    .tip{
+      position:fixed; left:0; top:0; transform:translate(-9999px,-9999px);
+      background:#fff; border:1px solid #111; border-radius:12px; padding:10px 12px;
+      font-size:12px; line-height:1.3; box-shadow:0 10px 18px rgba(0,0,0,.12);
+      pointer-events:none; max-width:320px; white-space:pre-line;
+    }
+    /* Modal */
+    .modalOverlay{
+      position:fixed; inset:0; background:rgba(0,0,0,0.35);
+      display:none; align-items:center; justify-content:center; z-index:50;
+    }
+    .modal{
+      background:#fff; border-radius:18px; box-shadow:0 20px 40px rgba(0,0,0,0.18);
+      max-width:520px; width:90%; padding:18px; border:1px solid #e6e6e6;
+    }
+    .modal header{
+      display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;
+    }
+    .modal header h3{margin:0; font-size:18px}
+    .modal header button{border-radius:12px; padding:6px 10px}
+    .modal .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+    .modal .actions{margin-top:12px; display:flex; justify-content:flex-end}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <b>Passage Graph Planner</b>
+      <div class="meta">
+        <span>Plan:</span> <span class="pill" id="planNamePill">TPKK to TPS</span>
+        <span>Last Saved:</span> <span class="pill" id="lastSaved">—</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnNew">New</button>
+      <button class="btn" id="btnSave">Save</button>
+      <button class="btn" id="btnLoad">Load</button>
+      <button class="btn" id="btnExportJson">Export JSON</button>
+      <button class="btn" id="btnExportCsv">Export CSV</button>
+      <button class="btn" id="btnPrint">Print/PDF</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="layout">
+      <!-- LEFT PANEL -->
+      <div class="card">
+        <div class="bd">
+
+          <!-- A) Passage Parameters -->
+          <div class="sec">
+            <h3>A) Passage Parameters</h3>
+
+            <div class="label">Plan Name</div>
+            <input id="planName" value="TPKK to TPS"/>
+
+            <div class="label">ETD (local)</div>
+            <div class="row">
+              <input id="etdDT" type="datetime-local"/>
+              <select id="tz">
+                <option value="+08:00" selected>UTC+08:00 (MY)</option>
+                <option value="+00:00">UTC+00:00</option>
+                <option value="+07:00">UTC+07:00</option>
+                <option value="+09:00">UTC+09:00</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <div>
+                <div class="label">Total Distance (NM)</div>
+                <input id="totalDist" type="number" min="0" step="0.01" value="300"/>
+              </div>
+              <div>
+                <div class="label">Target ETA (optional)</div>
+                <input id="targetEta" type="datetime-local"/>
+              </div>
+            </div>
+
+            <div class="label">Non-advance Time (hours)</div>
+            <input id="nonAdvanceH" type="number" min="0" step="0.1" value="0" />
+
+            <div class="small" style="margin-top:8px">
+              SOA per segment = Plan Speed ± Current ± Wind/allowance (kn). Passage speed = Average SOA including any non-advance time.
+            </div>
+
+            <div id="distWarn" class="warn" style="display:none"></div>
+          </div>
+
+          <!-- B) Segments -->
+          <div class="sec">
+            <h3>B) Segments</h3>
+
+            <div class="tabs">
+              <label><input type="radio" name="segMode" checked> Table</label>
+              <label><input type="radio" name="segMode"> CSV</label>
+            </div>
+
+            <table class="tmini" id="segTable">
+              <thead>
+                <tr>
+                  <th style="width:28px">#</th>
+                  <th>Name</th>
+                  <th style="width:88px">Dist (NM)</th>
+                  <th style="width:78px">Plan (kn)</th>
+                  <th style="width:92px">Current (kn)</th>
+                  <th style="width:80px">Wind (kn)</th>
+                </tr>
+              </thead>
+              <tbody id="segBody"></tbody>
+            </table>
+
+            <div class="segActions">
+              <button class="btn" id="btnAddSeg">+ Add Segment</button>
+              <button class="btn" id="btnRemoveSeg">– Remove Last</button>
+              <button class="btn" id="btnLoadExample">Load Example</button>
+            </div>
+          </div>
+
+          <!-- C) Annotations & Events -->
+          <div class="sec">
+            <h3>C) Annotations &amp; Events</h3>
+
+            <div class="segActions" style="margin-top:0">
+              <button class="btn" id="btnAddZone">+ Add Current Zone</button>
+              <button class="btn" id="btnAddEvent">+ Add Event/Gate</button>
+            </div>
+
+            <div class="eventList" id="eventList"></div>
+            <button class="btn" id="btnDelEvent" style="margin-top:8px">Clear All Events</button>
+          </div>
+
+          <div class="footBtns">
+            <button class="btn primary" id="btnCompute">Compute + Draw</button>
+            <button class="btn" id="btnReset">Reset</button>
+          </div>
+
+          <!-- Stats -->
+          <div class="stats">
+            <div class="stat"><div class="k">Passage Time</div><div class="v" id="statPassageTime">—</div></div>
+            <div class="stat"><div class="k">Average SOA</div><div class="v" id="statAvgSoa">—</div></div>
+            <div class="stat"><div class="k">Computed ETA</div><div class="v mono" id="statComputedEta">—</div></div>
+            <div class="stat"><div class="k">Required Avg SOA</div><div class="v" id="statReqAvg">—</div></div>
+            <div class="stat"><div class="k">Δ vs Planned Avg</div><div class="v" id="statDelta">—</div></div>
+            <div class="stat"><div class="k">Ahead/Behind @ t</div><div class="v" id="statAheadBehind">—</div></div>
+          </div>
+
+          <div class="label" style="margin-top:12px">Check time t (hours from ETD)</div>
+          <input id="checkT" type="number" min="0" step="0.1" value="10"/>
+
+          <!-- F) Segment Results -->
+          <div class="sec" style="margin-top:14px">
+            <h3>F) Segment Results</h3>
+            <div style="border:1px solid var(--border); border-radius:14px; overflow:hidden">
+              <table id="resultTable">
+                <thead>
+                  <tr>
+                    <th>Segment</th>
+                    <th style="width:70px">Dist</th>
+                    <th style="width:60px">Plan</th>
+                    <th style="width:60px">Cur</th>
+                    <th style="width:60px">Wind</th>
+                    <th style="width:70px">SOA</th>
+                    <th style="width:80px">Time</th>
+                    <th style="width:160px">Start</th>
+                    <th style="width:160px">End</th>
+                  </tr>
+                </thead>
+                <tbody id="resultBody"></tbody>
+              </table>
+            </div>
+
+            <div class="small" style="margin-top:8px">
+              Decision-support tool (planning/monitoring). Not a replacement for chart/ECDIS.
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="resizer" id="panelResizer" aria-label="Resize panels" title="Drag to resize"></div>
+
+      <!-- RIGHT: GRAPH -->
+      <div class="card">
+        <div class="graphWrap">
+          <div class="graphTop">
+            <b>D) Passage Graph</b>
+            <div class="checks">
+              <label><input id="showAvg" type="checkbox" checked> Show Average SOA</label>
+              <label><input id="showZones" type="checkbox" checked> Show Zones</label>
+              <label><input id="showEvents" type="checkbox" checked> Show Events</label>
+            </div>
+          </div>
+
+          <div style="font-size:13px; font-weight:700; margin:6px 0 10px" id="graphTitle">TPKK to TPS — Passage Graph</div>
+
+          <canvas id="cv" width="1600" height="720"></canvas>
+
+          <div class="legend">
+            <span><span class="dot"></span> Actual profile (segments)</span>
+            <span><span class="dash"></span> Average SOA</span>
+            <span><span class="zone"></span> Current/Tidal zones</span>
+          </div>
+          <div class="hint">Hover on the line(s) to see Time, Distance-to-Run, SOA, Segment, and Ahead/Behind.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip" id="tip"></div>
+  <div class="modalOverlay" id="eventModal">
+    <div class="modal">
+      <header>
+        <h3>Add Event / Gate</h3>
+        <button class="btn" id="eventClose">Close</button>
+      </header>
+      <div class="label">Event type</div>
+      <select id="eventType">
+        <option value="Rendezvous">Rendezvous</option>
+        <option value="Gate">Gate</option>
+        <option value="Delay">Delay exercise</option>
+      </select>
+
+      <div class="label">Label</div>
+      <input id="eventLabel" placeholder="e.g., RV with CTG 38.1"/>
+
+      <div class="row2 eventFields rendezGate">
+        <div>
+          <div class="label">Time (hours from ETD)</div>
+          <input id="eventTime" type="number" min="0" step="0.1" value="10"/>
+        </div>
+        <div>
+          <div class="label">Distance to Run at event (optional, NM)</div>
+          <input id="eventDtr" type="number" step="0.1" placeholder="auto from profile"/>
+        </div>
+      </div>
+
+      <div class="eventFields delay hidden">
+        <div class="row2">
+          <div>
+            <div class="label">Start DTR (NM)</div>
+            <input id="delayStartDtr" type="number" step="0.1" placeholder="e.g., 200"/>
+          </div>
+          <div>
+            <div class="label">End DTR (NM)</div>
+            <input id="delayEndDtr" type="number" step="0.1" placeholder="e.g., 180"/>
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <div class="label">Start time (h from ETD)</div>
+            <input id="delayStartT" type="number" step="0.1" placeholder="optional"/>
+          </div>
+          <div>
+            <div class="label">End time (h from ETD)</div>
+            <input id="delayEndT" type="number" step="0.1" placeholder="optional if duration given"/>
+          </div>
+        </div>
+        <div class="label">Duration (hours)</div>
+        <input id="delayDuration" type="number" step="0.1" placeholder="optional if start/end time given"/>
+      </div>
+
+      <div class="label">Note (optional)</div>
+      <input id="eventNote" placeholder="e.g., maintain Zero PIM"/>
+
+      <div class="small" style="margin-top:8px">
+        Events are drawn as vertical markers; hover shows event details.
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="eventSave">Save Event</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------------------
+  // DOM helpers
+  // ---------------------------
+  const $ = (id) => document.getElementById(id);
+  const tip = $("tip");
+  const cv = $("cv");
+  const ctx = cv.getContext("2d");
+  const layout = document.querySelector(".layout");
+  const resizer = $("panelResizer");
+  let latestScale = null;
+  const cloneSegments = () => segments.map(s => ({...s}));
+  const normalizeSegments = (arr) => (Array.isArray(arr)?arr:[]).filter(Boolean).map(s=>({
+    name: s.name ?? "",
+    dist: Number(s.dist) || 0,
+    plan: Number(s.plan) || 0,
+    cur: Number(s.cur) || 0,
+    wind: Number(s.wind) || 0
+  })).filter(s=>s.dist>0 && s.plan>0);
+  const normalizeEvents = (arr) => (Array.isArray(arr)?arr:[]).filter(e=>e && typeof e==="object").map(e=>({...e}));
+
+  // ---------------------------
+  // Data model
+  // ---------------------------
+  let segments = [
+    { name:"TPKK-PT X", dist:8.29, plan:10, cur:1, wind:0 },
+    { name:"PT X–PU Banggi–Terumbu Gala", dist:77.82, plan:14, cur:-2, wind:0 },
+    { name:"Fairway Outer–Sandakan", dist:14.10, plan:12, cur:3, wind:0 }
+  ];
+
+  let zones = [
+    // current zones are optional; default shows a light band for demonstration
+    { t0: 2.5, t1: 6.5, label:"Current/Tidal zone" }
+  ];
+
+  let events = [
+    { type:"Rendezvous", name:"EX — MOB", t: 10, note:"maintain ZERO PIM" }
+  ];
+
+  // ---------------------------
+  // Time / timezone utilities
+  // ---------------------------
+  function parseLocalDT(v){
+    // "YYYY-MM-DDTHH:MM"
+    if(!v) return null;
+    const [d,t] = v.split("T");
+    const [Y,M,D] = d.split("-").map(Number);
+    const [hh,mm] = t.split(":").map(Number);
+    return {Y,M,D,hh,mm};
+  }
+
+  function tzToMinutes(tz){ // "+08:00"
+    const m = tz.match(/^([+-])(\d{2}):(\d{2})$/);
+    if(!m) return 0;
+    const sign = m[1]==="-"?-1:1;
+    return sign*(Number(m[2])*60 + Number(m[3]));
+  }
+
+  function localToUTCDate(localObj, tzStr){
+    // convert a local time (in tz) to a JS Date in UTC
+    const offMin = tzToMinutes(tzStr);
+    const ms = Date.UTC(localObj.Y, localObj.M-1, localObj.D, localObj.hh, localObj.mm, 0, 0);
+    return new Date(ms - offMin*60000);
+  }
+
+  function utcToLocalString(dtUTC, tzStr){
+    const offMin = tzToMinutes(tzStr);
+    const local = new Date(dtUTC.getTime() + offMin*60000);
+    const Y = local.getUTCFullYear();
+    const M = String(local.getUTCMonth()+1).padStart(2,"0");
+    const D = String(local.getUTCDate()).padStart(2,"0");
+    const hh = String(local.getUTCHours()).padStart(2,"0");
+    const mm = String(local.getUTCMinutes()).padStart(2,"0");
+    return `${Y}-${M}-${D} ${hh}:${mm}`;
+  }
+
+  function hoursBetween(aUTC,bUTC){ return (bUTC.getTime()-aUTC.getTime())/3600000; }
+
+  function fmtHM(hours){
+    const totalMin = Math.round(hours*60);
+    const h = Math.floor(totalMin/60);
+    const m = totalMin%60;
+    return `${h}h ${String(m).padStart(2,"0")}m`;
+  }
+
+  function splitSegmentsAtDtr(baseSegments, targetDtr){
+    const segs = baseSegments.slice();
+    const total = segs.reduce((a,s)=>a+Number(s.dist||0),0);
+    const targetFromStart = total - targetDtr; // distance traveled from origin
+    if(targetFromStart<=0 || targetFromStart>=total) return segs;
+    let acc=0;
+    for(let i=0;i<segs.length;i++){
+      const s=segs[i];
+      const dist = Number(s.dist||0);
+      if(acc + dist >= targetFromStart){
+        const firstLen = targetFromStart - acc;
+        const secondLen = dist - firstLen;
+        const a = {...s, dist:firstLen, name:`${s.name} (part 1)`};
+        const b = {...s, dist:secondLen, name:`${s.name} (part 2)`};
+        segs.splice(i,1,a,b);
+        break;
+      }
+      acc += dist;
+    }
+    return segs;
+  }
+
+  function distanceToRunAtTimeUsingSegments(segs, tHours){
+    let accT=0;
+    let distRun=0;
+    for(const s of segs){
+      const speed = Number(s.plan)+Number(s.cur||0)+Number(s.wind||0);
+      if(speed<=0) break;
+      const tSeg = Number(s.dist)/speed;
+      if(accT + tSeg >= tHours){
+        const dt = tHours - accT;
+        distRun += dt * speed;
+        break;
+      }
+      distRun += Number(s.dist);
+      accT += tSeg;
+    }
+    const total = segs.reduce((a,s)=>a+Number(s.dist||0),0);
+    return Math.max(total - distRun, 0);
+  }
+
+  function buildComputedSegments(){
+    let segs = cloneSegments();
+    // apply Rendezvous/Gate splits
+    const eventsWithDtr = events
+      .filter(e=>e && (e.type==="Rendezvous" || e.type==="Gate"))
+      .map(ev=>{
+        let dtr = ev.dtr;
+        if((dtr==null || !isFinite(dtr)) && isFinite(ev.t)){
+          dtr = distanceToRunAtTimeUsingSegments(segs, ev.t);
+        }
+        return {...ev, dtr};
+      })
+      .filter(e=>e.dtr!=null && isFinite(e.dtr));
+    // sort by DTR descending so splits stable
+    eventsWithDtr.sort((a,b)=>b.dtr - a.dtr);
+    for(const ev of eventsWithDtr){
+      segs = splitSegmentsAtDtr(segs, ev.dtr);
+    }
+
+    // handle delay exercises
+    let extraHold = 0;
+    const delayEvents = events.filter(e=>e && e.type==="Delay");
+    for(const ev of delayEvents){
+      const startD = Number(ev.startDtr);
+      const endD = Number(ev.endDtr);
+      const duration = Number(ev.durationH||0);
+      if(!isFinite(startD) || !isFinite(endD) || !isFinite(duration) || duration<=0) continue;
+      const distRun = Math.max(0, startD - endD);
+      if(distRun <= 0){
+        extraHold += duration;
+        continue;
+      }
+      // split at start and end to isolate segment portion
+      segs = splitSegmentsAtDtr(segs, startD);
+      segs = splitSegmentsAtDtr(segs, endD);
+      // find portion matching distance run
+      const total = segs.reduce((a,s)=>a+Number(s.dist||0),0);
+      const targetFromStart = total - startD;
+      let acc=0;
+      for(let i=0;i<segs.length;i++){
+        const s=segs[i];
+        const d = Number(s.dist||0);
+        if(acc + d >= targetFromStart){
+          // replace this segment with delay-specific speed
+          segs[i] = {
+            ...s,
+            name:`Delay: ${ev.name||"exercise"}`,
+            dist:distRun,
+            plan: distRun / duration,
+            cur:0,
+            wind:0
+          };
+          break;
+        }
+        acc += d;
+      }
+    }
+
+    return {computedSegments:segs, extraHold};
+  }
+
+  // ---------------------------
+  // Build computed passage
+  // ---------------------------
+  function compute(){
+    // Ensure events/segments are valid
+    events = normalizeEvents(events);
+    segments = normalizeSegments(segments);
+    const planName = $("planName").value.trim() || "Untitled";
+    $("planNamePill").textContent = planName;
+    $("graphTitle").textContent = `${planName} — Passage Graph`;
+
+    const tz = $("tz").value;
+
+    const etdLocal = parseLocalDT($("etdDT").value);
+    if(!etdLocal) throw new Error("ETD (local) is required.");
+    const etdUTC = localToUTCDate(etdLocal, tz);
+
+    const targetLocal = parseLocalDT($("targetEta").value);
+    const targetUTC = targetLocal ? localToUTCDate(targetLocal, tz) : null;
+
+    const totalDistInput = Number($("totalDist").value);
+    const nonAdvanceHInput = Math.max(0, Number($("nonAdvanceH").value) || 0);
+
+    const {computedSegments, extraHold} = buildComputedSegments();
+    const distSegSum = computedSegments.reduce((a,s)=>a + (Number(s.dist)||0), 0);
+
+    // Warn if mismatch (we will compute segment-based time using segment distances)
+    const warnEl = $("distWarn");
+    if(isFinite(totalDistInput) && totalDistInput>0 && Math.abs(totalDistInput - distSegSum) > 0.01){
+      warnEl.style.display = "block";
+      warnEl.textContent =
+        `Note: Total Distance (NM) = ${totalDistInput.toFixed(2)} but sum of segment distances = ${distSegSum.toFixed(2)}. ` +
+        `Graph & segment timing use segment-sum distance; “Required Avg SOA” uses Total Distance if Target ETA is provided.`;
+    } else {
+      warnEl.style.display = "none";
+    }
+
+    // Segment SOA and timing
+    const segResults = [];
+    let t = 0;
+    let currentUTC = etdUTC;
+    for(const s of computedSegments){
+      const dist = Number(s.dist);
+      const plan = Number(s.plan);
+      const cur  = Number(s.cur);
+      const wind = Number(s.wind||0);
+      if(!isFinite(dist) || dist<=0) throw new Error("Each segment must have Dist (NM) > 0.");
+      if(!isFinite(plan) || plan<=0) throw new Error("Each segment must have Plan (kn) > 0.");
+      if(!isFinite(cur)) throw new Error("Current (kn) must be a number (can be negative).");
+      if(!isFinite(wind)) throw new Error("Wind (kn) must be a number (can be negative).");
+
+      // Effective speed principle: plan adjusted by current/tide + wind/allowance
+      const soa = plan + cur + wind;
+      if(soa <= 0) throw new Error(`Segment "${s.name}" effective speed <= 0 (Plan + Current + Wind).`);
+
+      const hours = dist / soa;
+      const startUTC = new Date(currentUTC.getTime());
+      const endUTC = new Date(currentUTC.getTime() + hours*3600000);
+
+      segResults.push({
+        name:s.name, dist, plan, cur, wind, soa, hours,
+        startUTC, endUTC,
+        tStart:t, tEnd:t+hours
+      });
+
+      t += hours;
+      currentUTC = endUTC;
+    }
+
+    const cruisingTimeH = t;
+    const passageTimeH = cruisingTimeH + nonAdvanceHInput + extraHold; // add non-advance/holding time per principle
+    const computedEtaUTC = new Date(etdUTC.getTime() + passageTimeH*3600000);
+
+    // Average SOA (weighted by distance) over segment sum
+    const avgSoaPlanned = distSegSum / passageTimeH;
+
+    // Required average SOA if target ETA exists
+    let reqAvg = null;
+    let delta = null;
+    if(targetUTC){
+      const availH = hoursBetween(etdUTC, targetUTC);
+      if(availH > 0){
+        // Use Total Distance input if valid, else segment sum
+        const baseDist = (isFinite(totalDistInput) && totalDistInput>0) ? totalDistInput : distSegSum;
+        reqAvg = baseDist / availH;
+        delta = reqAvg - avgSoaPlanned;
+      }
+    }
+
+    // Ahead/Behind at check time t (hours from ETD)
+    const tCheck = Number($("checkT").value);
+    const tC = isFinite(tCheck) && tCheck>=0 ? tCheck : 0;
+
+    // actual distance run by tC using segment profile
+    let distRunActual = 0;
+    const segEndTime = cruisingTimeH;
+    for(const r of segResults){
+      if(tC <= r.tStart) break;
+      const dt = Math.min(tC, r.tEnd) - r.tStart;
+      distRunActual += dt * r.soa;
+      if(tC < r.tEnd) break;
+    }
+    if(tC > segEndTime){
+      distRunActual = distSegSum; // during non-advance, no more distance to run
+    }
+    const distToRunActual = Math.max(distSegSum - distRunActual, 0);
+
+    // Compare to average line (planned avg if no target; required avg if target exists)
+    const refSOA = (reqAvg && isFinite(reqAvg) && reqAvg>0) ? reqAvg : avgSoaPlanned;
+    const distRunRef = Math.min(refSOA * tC, distSegSum);
+    const distToRunRef = Math.max(distSegSum - distRunRef, 0);
+
+    const behindNm = (distToRunActual - distToRunRef);
+    const aheadBehindText = `${behindNm>=0 ? "+" : "−"}${Math.abs(behindNm).toFixed(1)} NM ${behindNm>=0 ? "behind" : "ahead"}`;
+
+    return {
+      tz, planName,
+      etdUTC, targetUTC,
+      totalDistInput, distSegSum,
+      segResults,
+      passageTimeH,
+      computedEtaUTC,
+      avgSoaPlanned,
+      reqAvg, delta,
+      tCheck:tC,
+      distToRunActual, distToRunRef, behindNm,
+      aheadBehindText,
+      nonAdvanceH: nonAdvanceHInput + extraHold,
+      cruisingTimeH
+    };
+  }
+
+  // ---------------------------
+  // Render tables + stats
+  // ---------------------------
+  function renderUI(model){
+    $("statPassageTime").textContent = fmtHM(model.passageTimeH);
+    $("statAvgSoa").textContent = `${model.avgSoaPlanned.toFixed(2)} kn`;
+    $("statComputedEta").textContent = utcToLocalString(model.computedEtaUTC, model.tz);
+
+    $("statReqAvg").textContent = (model.reqAvg==null) ? "—" : `${model.reqAvg.toFixed(2)} kn`;
+    $("statDelta").textContent  = (model.delta==null) ? "—" : `${model.delta.toFixed(2)} kn`;
+    $("statAheadBehind").textContent = `${model.aheadBehindText}`;
+
+    // Results table
+    const rb = $("resultBody");
+    rb.innerHTML = "";
+    for(const r of model.segResults){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(r.name)}</td>
+        <td>${r.dist.toFixed(2)}</td>
+        <td>${r.plan.toFixed(1)}</td>
+        <td>${r.cur.toFixed(1)}</td>
+        <td>${r.wind.toFixed(1)}</td>
+        <td>${r.soa.toFixed(2)}</td>
+        <td>${fmtHM(r.hours)}</td>
+        <td class="mono">${utcToLocalString(r.startUTC, model.tz)}</td>
+        <td class="mono">${utcToLocalString(r.endUTC, model.tz)}</td>
+      `;
+      rb.appendChild(tr);
+    }
+
+    renderEventList(model);
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, (c)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  // ---------------------------
+  // Graph drawing (layout like your screenshot)
+  // - X axis: Time (hours from ETD)
+  // - Y axis: Distance to Run (NM), 0 at top, increasing downward
+  // - Solid actual profile, dashed average
+  // - Hover tooltip on lines/points
+  // ---------------------------
+  let hit = []; // objects for tooltip
+
+  function clear(){ ctx.clearRect(0,0,cv.width,cv.height); ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height); }
+  function setDash(on){ ctx.setLineDash(on?[8,6]:[]); }
+
+  function distPointToSegment(px,py, x1,y1,x2,y2){
+    const vx = x2-x1, vy = y2-y1;
+    const wx = px-x1, wy = py-y1;
+    const c1 = vx*wx + vy*wy;
+    if(c1 <= 0) return {dist:Math.hypot(px-x1, py-y1), projx:x1, projy:y1};
+    const c2 = vx*vx + vy*vy;
+    if(c2 <= c1) return {dist:Math.hypot(px-x2, py-y2), projx:x2, projy:y2};
+    const t = c1 / c2;
+    const projx = x1 + t*vx, projy = y1 + t*vy;
+    return {dist:Math.hypot(px-projx, py-projy), projx, projy};
+  }
+
+  function showTip(x,y,text){
+    tip.textContent = text;
+    const pad = 14;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    let tx = x + 12, ty = y + 12;
+    tip.style.transform = `translate(${tx}px,${ty}px)`;
+    const rect = tip.getBoundingClientRect();
+    if(rect.right > vw-pad) tx = x - rect.width - 12;
+    if(rect.bottom > vh-pad) ty = y - rect.height - 12;
+    tx = Math.max(pad, Math.min(tx, vw - rect.width - pad));
+    ty = Math.max(pad, Math.min(ty, vh - rect.height - pad));
+    tip.style.transform = `translate(${tx}px,${ty}px)`;
+  }
+  function hideTip(){ tip.style.transform = "translate(-9999px,-9999px)"; }
+
+  function addHours(dateUTC, hours){
+    return new Date(dateUTC.getTime() + hours*3600000);
+  }
+
+  function fmtAxisTime(dtUTC, tz){
+    const local = addHours(dtUTC, tzToMinutes(tz)/60);
+    const hh = String(local.getUTCHours()).padStart(2,"0");
+    const mm = String(local.getUTCMinutes()).padStart(2,"0");
+    const day = String(local.getUTCDate()).padStart(2,"0");
+    const month = local.toLocaleString("en", {month:"short"});
+    return {top:`${hh}:${mm}`, bottom:`${day} ${month}`};
+  }
+
+  function drawGraph(model, hoverState=null){
+    clear();
+    hit = [];
+
+    const showAvg = $("showAvg").checked;
+    const showZones = $("showZones").checked;
+    const showEvents = $("showEvents").checked;
+
+    const m = {l:72, r:18, t:22, b:52};
+    const W = cv.width, H = cv.height;
+    const pw = W - m.l - m.r;
+    const ph = H - m.t - m.b;
+
+    // x range: 0..passageTime (with small right padding)
+    const xMax = Math.max(model.passageTimeH, 1) * 1.05;
+
+    // y range: 0..distSegSum (or at least 100)
+    const yMax = Math.max(model.distSegSum, 100);
+
+    const X = (t) => m.l + (t / xMax) * pw;
+    const Y = (dToRun) => m.t + ph - (dToRun / yMax) * ph; // 0 at bottom, distance increases upward
+    latestScale = {m, pw, ph, xMax, yMax, X, Y, invX:(x)=> (x - m.l)/pw * xMax, invY:(y)=> (m.t+ph - y)/ph * yMax};
+
+    // Background grid (light, like screenshot)
+    ctx.strokeStyle = "#efefef";
+    ctx.lineWidth = 1;
+
+    // vertical grid every 0.8h-ish (approx)
+    const vx = 10;
+    for(let i=0;i<=vx;i++){
+      const t = (xMax/vx)*i;
+      const x = X(t);
+      ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t+ph); ctx.stroke();
+    }
+    // horizontal grid 10 lines
+    const hy = 10;
+    for(let i=0;i<=hy;i++){
+      const d = (yMax/hy)*i;
+      const y = Y(d);
+      ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l+pw, y); ctx.stroke();
+    }
+
+    // Axis lines
+    ctx.strokeStyle="#111";
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, m.t+ph); ctx.stroke(); // y axis
+    ctx.beginPath(); ctx.moveTo(m.l, m.t+ph); ctx.lineTo(m.l+pw, m.t+ph); ctx.stroke(); // x axis
+
+    // Axis labels
+    ctx.fillStyle="#111";
+    ctx.font="14px system-ui, Arial";
+    ctx.textAlign="center"; ctx.textBaseline="top";
+    ctx.fillText("Time (ETD → ETA, local)", m.l + pw/2, m.t+ph+32);
+
+    ctx.save();
+    ctx.translate(20, m.t + ph/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.textAlign="center"; ctx.textBaseline="top";
+    ctx.fillText("Distance to Run (NM)", 0, 0);
+    ctx.restore();
+
+    // Tick labels (approx like screenshot)
+    ctx.fillStyle="#333";
+    ctx.font="12px system-ui, Arial";
+    ctx.textAlign="right"; ctx.textBaseline="middle";
+    for(let i=0;i<=hy;i++){
+      const d = (yMax/hy)*i;
+      ctx.fillText(d.toFixed(0), m.l-10, Y(d));
+    }
+    ctx.textAlign="center";
+    for(let i=0;i<=vx;i++){
+      const t = (xMax/vx)*i;
+      const {top, bottom} = fmtAxisTime(addHours(model.etdUTC, t), model.tz);
+      ctx.textBaseline="top";
+      ctx.fillText(top, X(t), m.t+ph+6);
+      ctx.textBaseline="top";
+      ctx.fillText(bottom, X(t), m.t+ph+20);
+    }
+
+    // Zones (shaded vertical bands)
+    if(showZones){
+      ctx.fillStyle = "rgba(0,0,0,0.04)";
+      zones.forEach(z=>{
+        const x0 = X(z.t0), x1 = X(z.t1);
+        ctx.fillRect(x0, m.t, x1-x0, ph);
+        hit.push({
+          kind:"rect",
+          x:x0, y:m.t, w:x1-x0, h:ph,
+          tooltip:`Zone\n${z.label}\nFrom t=${z.t0}h to t=${z.t1}h`,
+        });
+      });
+    }
+
+    // Build actual profile points in (t, distToRun)
+    // Start at t=0, dToRun=distSegSum; end at t=passageTime, dToRun=0
+    // Build points with possible non-advance plateau at end
+    let cum = 0;
+    const ptsAcc = [{t:0, d:model.distSegSum, label:"ETD"}];
+    for(const r of model.segResults){
+      cum += r.dist;
+      ptsAcc.push({t:r.tEnd, d:Math.max(model.distSegSum - cum, 0), label:""});
+    }
+    // plateau during non-advance time
+    const segEndT = model.segResults.length ? model.segResults[model.segResults.length-1].tEnd : 0;
+    if(model.passageTimeH > segEndT){
+      ptsAcc.push({t:model.passageTimeH, d:0, label:""});
+    }
+
+    // Average line: uses avg planned SOA (segment-based)
+    if(showAvg){
+      ctx.strokeStyle="#111";
+      ctx.lineWidth=2;
+      setDash(true);
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(model.distSegSum));
+      ctx.lineTo(X(model.passageTimeH), Y(0));
+      ctx.stroke();
+      setDash(false);
+
+      hit.push({
+        kind:"line", meta:{type:"avg"},
+        x1:X(0), y1:Y(model.distSegSum),
+        x2:X(model.passageTimeH), y2:Y(0),
+        tooltip:`Average SOA (dashed)\nAverage SOA = ${model.avgSoaPlanned.toFixed(2)} kn\nDistance = ${model.distSegSum.toFixed(2)} NM\nTime = ${fmtHM(model.passageTimeH)}`,
+      });
+    }
+
+    // Actual profile (solid)
+    ctx.strokeStyle="#111";
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ptsAcc.forEach((p,i)=>{
+      const x=X(p.t), y=Y(p.d);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // Segment hit lines + markers
+    for(let i=0;i<model.segResults.length;i++){
+      const p1=ptsAcc[i], p2=ptsAcc[i+1];
+      const r=model.segResults[i];
+      const x1=X(p1.t), y1=Y(p1.d);
+      const x2=X(p2.t), y2=Y(p2.d);
+
+      hit.push({
+        kind:"line", x1,y1,x2,y2, meta:{type:"seg", seg:r},
+        tooltip:
+          `Actual profile\nSegment: ${r.name}\nSOA = ${r.soa.toFixed(2)} kn (Plan ${r.plan.toFixed(1)} + Cur ${r.cur.toFixed(1)} + Wind ${r.wind.toFixed(1)})` +
+          `\nDist = ${r.dist.toFixed(2)} NM\nTime = ${fmtHM(r.hours)}` +
+          `\nStart = ${utcToLocalString(r.startUTC, model.tz)}\nEnd   = ${utcToLocalString(r.endUTC, model.tz)}`
+      });
+    }
+    // Non-advance plateau (if any)
+    if(ptsAcc.length > model.segResults.length + 1){
+      const p1 = ptsAcc[ptsAcc.length-2];
+      const p2 = ptsAcc[ptsAcc.length-1];
+      const x1=X(p1.t), y1=Y(p1.d);
+      const x2=X(p2.t), y2=Y(p2.d);
+      const holdH = model.nonAdvanceH;
+      hit.push({
+        kind:"line", x1,y1,x2,y2, meta:{type:"hold", hours:holdH},
+        tooltip:`Non-advance time\nHold/Zero-PIM = ${fmtHM(holdH)}`
+      });
+    }
+
+    // Points with labels A, B, C...
+    ctx.fillStyle="#111";
+    const labelStart = "A".charCodeAt(0);
+    ptsAcc.forEach((p,i)=>{
+      const x=X(p.t), y=Y(p.d);
+      ctx.beginPath(); ctx.arc(x,y,4.5,0,Math.PI*2); ctx.fill();
+      const label = String.fromCharCode(labelStart + i);
+      ctx.font="12px system-ui, Arial";
+      ctx.textAlign="left"; ctx.textBaseline="bottom";
+      let text = label;
+      if(i===0) text = `${label} (ETD)`;
+      else if(i===ptsAcc.length-1) text = `${label} (ETA)`;
+      ctx.fillText(text, x+8, y-6);
+      hit.push({
+        kind:"pt", x,y,r:10, meta:{type:"pt", idx:i, t:p.t, d:p.d},
+        tooltip:`Point ${text}\nt = ${p.t.toFixed(2)} h\nDistance-to-run = ${p.d.toFixed(2)} NM`
+      });
+    });
+
+    // Event markers (vertical line + label on right edge like screenshot)
+    if(showEvents){
+      events.forEach(ev=>{
+        if(!isFinite(ev.t)) return; // skip delay or incomplete events from breaking drawing
+        const x = X(ev.t);
+        ctx.strokeStyle="rgba(0,0,0,0.55)";
+        ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t+ph); ctx.stroke();
+
+        ctx.fillStyle="#111";
+        ctx.font="12px system-ui, Arial";
+        ctx.textAlign="left"; ctx.textBaseline="top";
+        const yTop = m.t + 6;
+        ctx.fillText(ev.name || ev.type || "Event", x+6, yTop);
+        ctx.fillStyle="#444";
+        const info = [];
+        info.push(`t=${ev.t}h`);
+        if(ev.dtr!=null && isFinite(ev.dtr)) info.push(`DTR=${ev.dtr.toFixed(1)} NM`);
+        if(ev.note) info.push(ev.note);
+        ctx.fillText(info.join(" • "), x+6, yTop+16);
+
+        hit.push({
+          kind:"line", x1:x, y1:m.t, x2:x, y2:m.t+ph, meta:{type:"event", ev},
+          tooltip:`Event/Gate\n${ev.type||"Event"}: ${ev.name}\nt=${ev.t}h${ev.dtr!=null ? `\nDTR=${ev.dtr.toFixed(1)} NM`:""}${ev.note?`\n${ev.note}`:""}`
+        });
+      });
+    }
+
+    // Small label for average SOA near origin (like screenshot)
+    ctx.fillStyle="#333";
+    ctx.font="12px system-ui, Arial";
+    ctx.textAlign="left"; ctx.textBaseline="bottom";
+    ctx.fillText(`Average SOA: ${model.avgSoaPlanned.toFixed(2)} kn`, m.l+6, m.t+ph-6);
+
+    // Segment names placed near y-axis to reduce clutter
+    ctx.fillStyle="#333";
+    ctx.font="12px system-ui, Arial";
+    ctx.textAlign="left"; ctx.textBaseline="middle";
+    for(let i=0;i<ptsAcc.length-1;i++){
+      const p1=ptsAcc[i], p2=ptsAcc[i+1];
+      const midy = Y((p1.d+p2.d)/2);
+      ctx.fillText(model.segResults[i].name, m.l + 10, midy);
+    }
+
+    // Crosshair for hover (if available)
+    if(hoverState){
+      ctx.strokeStyle="rgba(0,0,0,0.35)";
+      ctx.lineWidth=1;
+      setDash(true);
+      ctx.beginPath(); ctx.moveTo(m.l, hoverState.y); ctx.lineTo(m.l+pw, hoverState.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hoverState.x, m.t); ctx.lineTo(hoverState.x, m.t+ph); ctx.stroke();
+      setDash(false);
+    }
+  }
+
+  // ---------------------------
+  // Tooltip hit testing
+  // ---------------------------
+  let latestModel = null;
+  let hoverState = null;
+
+  function onMove(evt){
+    const rect = cv.getBoundingClientRect();
+    const sx = cv.width / rect.width;
+    const sy = cv.height / rect.height;
+    const mx = (evt.clientX - rect.left) * sx;
+    const my = (evt.clientY - rect.top) * sy;
+
+    let best = null;
+
+    for(const o of hit){
+      if(o.kind==="pt"){
+        const d = Math.hypot(mx-o.x, my-o.y);
+        if(d <= o.r){ best = {o, score:d, projx:o.x, projy:o.y}; break; }
+      } else if(o.kind==="line"){
+        const res = distPointToSegment(mx,my,o.x1,o.y1,o.x2,o.y2);
+        if(res.dist <= 8 && (!best || res.dist < best.score)) best = {o, score:res.dist, projx:res.projx, projy:res.projy};
+      } else if(o.kind==="rect"){
+        if(mx>=o.x && mx<=o.x+o.w && my>=o.y && my<=o.y+o.h){
+          best = {o, score:0, projx:mx, projy:my};
+        }
+      }
+    }
+
+    if(best && latestModel && latestScale){
+      cv.style.cursor = "crosshair";
+      hoverState = {x:best.projx, y:best.projy};
+      if(latestModel) drawGraph(latestModel, hoverState);
+      // position tooltip at projected canvas point mapped back to screen coords
+      const invSx = rect.width / cv.width;
+      const invSy = rect.height / cv.height;
+      const screenX = rect.left + best.projx * invSx;
+      const screenY = rect.top + best.projy * invSy;
+      const tHr = latestScale.invX(best.projx);
+      const dNm = latestScale.invY(best.projy);
+      const dtUTC = addHours(latestModel.etdUTC, tHr);
+      const whenStr = utcToLocalString(dtUTC, latestModel.tz);
+      let extra = `At t=${tHr.toFixed(2)} h (${whenStr})\nDTR=${dNm.toFixed(2)} NM`;
+      if(best.o.meta?.type==="seg"){
+        const r = best.o.meta.seg;
+        extra = `Segment: ${r.name}\nSOA=${r.soa.toFixed(2)} kn\n${extra}`;
+      } else if(best.o.meta?.type==="avg"){
+        extra = `Average SOA=${latestModel.avgSoaPlanned.toFixed(2)} kn\n${extra}`;
+      } else if(best.o.meta?.type==="hold"){
+        extra = `Hold/Zero-PIM=${fmtHM(best.o.meta.hours)}\n${extra}`;
+      } else if(best.o.meta?.type==="pt"){
+        extra = `Point ${String.fromCharCode("A".charCodeAt(0)+best.o.meta.idx)}\n${extra}`;
+      }
+      showTip(screenX, screenY, `${extra}`);
+    } else {
+      cv.style.cursor = "default";
+      hoverState = null;
+      if(latestModel) drawGraph(latestModel, hoverState);
+      hideTip();
+    }
+  }
+  function onLeave(){
+    hideTip();
+    cv.style.cursor="default";
+    hoverState = null;
+    if(latestModel) drawGraph(latestModel, hoverState);
+  }
+
+  // ---------------------------
+  // Event modal
+  // ---------------------------
+  let editingEventIndex = null;
+
+  function openEventModal(existing=null){
+    $("eventModal").style.display = "flex";
+    editingEventIndex = existing;
+    if(existing!=null){
+      const ev = events[existing];
+      $("eventType").value = ev.type || "Rendezvous";
+      $("eventLabel").value = ev.name || "";
+      $("eventNote").value = ev.note || "";
+      $("eventTime").value = ev.t ?? 10;
+      $("eventDtr").value = (ev.dtr!=null && isFinite(ev.dtr)) ? ev.dtr : "";
+      $("delayStartDtr").value = ev.startDtr ?? "";
+      $("delayEndDtr").value = ev.endDtr ?? "";
+      $("delayStartT").value = ev.startT ?? "";
+      $("delayEndT").value = ev.endT ?? "";
+      $("delayDuration").value = ev.durationH ?? "";
+    } else {
+      $("eventType").value = "Rendezvous";
+      $("eventLabel").value = "";
+      $("eventNote").value = "";
+      $("eventTime").value = 10;
+      $("eventDtr").value = "";
+      $("delayStartDtr").value = "";
+      $("delayEndDtr").value = "";
+      $("delayStartT").value = "";
+      $("delayEndT").value = "";
+      $("delayDuration").value = "";
+    }
+    toggleEventFields();
+    $("eventLabel").focus();
+  }
+  function closeEventModal(){ $("eventModal").style.display = "none"; editingEventIndex = null; }
+
+  function toggleEventFields(){
+    const type = $("eventType").value;
+    document.querySelectorAll(".eventFields").forEach(el=>el.classList.add("hidden"));
+    if(type==="Delay"){
+      document.querySelectorAll(".eventFields.delay").forEach(el=>el.classList.remove("hidden"));
+    } else {
+      document.querySelectorAll(".eventFields.rendezGate").forEach(el=>el.classList.remove("hidden"));
+    }
+  }
+
+  function saveEventFromModal(){
+    const type = $("eventType").value;
+    const name = $("eventLabel").value.trim() || type;
+    const note = $("eventNote").value.trim();
+
+    if(type==="Delay"){
+      const startD = Number($("delayStartDtr").value);
+      const endD   = Number($("delayEndDtr").value);
+      const startTRaw = $("delayStartT").value.trim();
+      const endTRaw   = $("delayEndT").value.trim();
+      const durRaw    = $("delayDuration").value.trim();
+      if(!isFinite(startD) || !isFinite(endD)) { alert("Delay requires start and end DTR."); return; }
+      let durationH = durRaw==="" ? null : Number(durRaw);
+      let startT = startTRaw==="" ? null : Number(startTRaw);
+      let endT   = endTRaw==="" ? null : Number(endTRaw);
+      if(durationH!=null && (!isFinite(durationH) || durationH<=0)) { alert("Duration must be >0 hours."); return; }
+      if(startT!=null && (!isFinite(startT) || startT<0)) { alert("Start time must be >=0."); return; }
+      if(endT!=null && (!isFinite(endT) || endT<0)) { alert("End time must be >=0."); return; }
+      if(durationH==null && startT!=null && endT!=null){
+        durationH = endT - startT;
+      }
+      if(durationH==null || durationH<=0){ alert("Provide duration or valid start/end times."); return; }
+      const obj = {type:"Delay", name, startDtr:startD, endDtr:endD, startT, endT, durationH, note};
+      if(editingEventIndex!=null) events[editingEventIndex] = obj;
+      else events.push(obj);
+    } else {
+      const t = Number($("eventTime").value);
+      const dtrRaw = $("eventDtr").value.trim();
+      const dtr = dtrRaw === "" ? null : Number(dtrRaw);
+      if(!isFinite(t) || t<0) { alert("Time must be >= 0 hours from ETD."); return; }
+      if(dtrRaw !== "" && (!isFinite(dtr) || dtr<0)) { alert("Distance to Run must be blank or >= 0."); return; }
+      const obj = {type, name, t, dtr, note};
+      if(editingEventIndex!=null) events[editingEventIndex] = obj;
+      else events.push(obj);
+    }
+    closeEventModal();
+    safeComputeDraw();
+  }
+
+  // ---------------------------
+  // Resizable left panel
+  // ---------------------------
+  let isResizing = false;
+  let startX = 0;
+  let startW = 0;
+
+  function clampLeftWidth(px){
+    const min = 260;
+    const max = Math.min(window.innerWidth - 320, 760);
+    return Math.max(min, Math.min(max, px));
+  }
+
+  function setLeftWidth(px){
+    const w = clampLeftWidth(px);
+    layout.style.setProperty("--left-w", `${w}px`);
+    localStorage.setItem("passage_left_w", String(w));
+  }
+
+  function startResize(e){
+    if(window.innerWidth <= 1100) return;
+    isResizing = true;
+    startX = e.clientX;
+    const current = layout.style.getPropertyValue("--left-w") || "380px";
+    startW = parseFloat(current);
+    document.body.style.userSelect = "none";
+  }
+  function onResizeMove(e){
+    if(!isResizing) return;
+    const delta = e.clientX - startX;
+    setLeftWidth(startW + delta);
+  }
+  function stopResize(){
+    if(!isResizing) return;
+    isResizing = false;
+    document.body.style.userSelect = "";
+  }
+
+  // ---------------------------
+  // Segment table rendering
+  // ---------------------------
+  function renderSegTable(){
+    const tb = $("segBody");
+    tb.innerHTML = "";
+    segments.forEach((s, idx) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${idx+1}</td>
+        <td><input data-k="name" data-i="${idx}" value="${escapeHtml(s.name)}"/></td>
+        <td><input data-k="dist" data-i="${idx}" type="number" step="0.01" value="${Number(s.dist).toFixed(2)}"/></td>
+        <td><input data-k="plan" data-i="${idx}" type="number" step="0.1" value="${Number(s.plan).toFixed(1)}"/></td>
+        <td><input data-k="cur"  data-i="${idx}" type="number" step="0.1" value="${Number(s.cur).toFixed(1)}"/></td>
+        <td><input data-k="wind" data-i="${idx}" type="number" step="0.1" value="${Number(s.wind||0).toFixed(1)}"/></td>
+      `;
+      tb.appendChild(tr);
+    });
+
+    tb.querySelectorAll("input").forEach(inp=>{
+      inp.addEventListener("input", (e)=>{
+        const i = Number(e.target.dataset.i);
+        const k = e.target.dataset.k;
+        const v = (k==="name") ? e.target.value : Number(e.target.value);
+        segments[i][k] = v;
+        // Auto redraw to match your “auto-draw semula” requirement
+        safeComputeDraw();
+      });
+    });
+  }
+
+  function renderEventList(model){
+    const wrap = $("eventList");
+    wrap.innerHTML = "";
+    const entries = events
+      .map((ev, idx)=>({ev, idx}))
+      .filter(x=>x.ev && typeof x.ev==="object");
+    if(!entries.length){
+      wrap.innerHTML = `<div class="small" style="padding:6px 6px">No events. Click “+ Add Event/Gate”.</div>`;
+      return;
+    }
+    entries.forEach(({ev, idx})=>{
+      const div = document.createElement("div");
+      div.className = "eventRow";
+      const dtrText = (ev.dtr!=null && isFinite(ev.dtr)) ? ` • DTR ${ev.dtr.toFixed(1)} NM` : "";
+      const timing = [];
+      if(ev.t!=null && isFinite(ev.t)) timing.push(`t=${ev.t}h`);
+      if(ev.durationH!=null) timing.push(`Dur=${ev.durationH.toFixed(2)}h`);
+      const noteText = ev.note ? `<div class="eventMeta">${escapeHtml(ev.note)}</div>` : "";
+      div.innerHTML = `
+        <div>
+          <div class="eventTitle">${escapeHtml(ev.type||"Event")}: ${escapeHtml(ev.name||"—")}</div>
+          <div class="eventMeta">${timing.join(" • ")}${dtrText}</div>
+          ${noteText}
+        </div>
+        <div class="eventActions">
+          <button class="btn" data-del="${idx}">Remove</button>
+        </div>
+      `;
+      wrap.appendChild(div);
+    });
+    wrap.querySelectorAll("button[data-del]").forEach(btn=>{
+      btn.onclick = () => {
+        const i = Number(btn.dataset.del);
+        events.splice(i,1);
+        safeComputeDraw();
+        return false;
+      };
+    });
+    wrap.querySelectorAll(".eventRow").forEach((row, i)=>{
+      row.onclick = (e)=>{
+        if(e.target.tagName.toLowerCase()==="button") return;
+        const entry = entries[i];
+        if(entry) openEventModal(entry.idx);
+      };
+    });
+  }
+
+  // ---------------------------
+  // Export helpers
+  // ---------------------------
+  function download(filename, text, mime="text/plain"){
+    const blob = new Blob([text], {type:mime});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportJSON(){
+    const payload = buildSaveObject();
+    download(`${payload.planName || "plan"}.json`, JSON.stringify(payload, null, 2), "application/json");
+  }
+
+  function exportCSV(){
+    const lines = [];
+    lines.push(["#", "Name", "Dist_NM", "Plan_kn", "Current_kn", "Wind_kn"].join(","));
+    segments.forEach((s,i)=>{
+      lines.push([
+        i+1,
+        `"${String(s.name).replace(/"/g,'""')}"`,
+        Number(s.dist||0),
+        Number(s.plan||0),
+        Number(s.cur||0),
+        Number(s.wind||0)
+      ].join(","));
+    });
+    download(`segments.csv`, lines.join("\n"), "text/csv");
+  }
+
+  // ---------------------------
+  // Save/Load (localStorage)
+  // ---------------------------
+  function buildSaveObject(){
+    return {
+      version:"1.0",
+      planName: $("planName").value,
+      etdDT: $("etdDT").value,
+      timezone: $("tz").value,
+      totalDist: Number($("totalDist").value),
+      targetEta: $("targetEta").value || "",
+      checkT: Number($("checkT").value),
+      nonAdvanceH: Number($("nonAdvanceH").value),
+      showAvg: $("showAvg").checked,
+      showZones: $("showZones").checked,
+      showEvents: $("showEvents").checked,
+      segments,
+      zones,
+      events,
+      savedAt: new Date().toISOString()
+    };
+  }
+
+  function applySaveObject(o){
+    $("planName").value = o.planName || "Untitled";
+    $("etdDT").value = o.etdDT || "";
+    $("tz").value = o.timezone || "+08:00";
+    $("totalDist").value = (o.totalDist ?? 0);
+    $("targetEta").value = o.targetEta || "";
+    $("checkT").value = (o.checkT ?? 10);
+    $("nonAdvanceH").value = (o.nonAdvanceH ?? 0);
+
+    $("showAvg").checked = !!o.showAvg;
+    $("showZones").checked = !!o.showZones;
+    $("showEvents").checked = !!o.showEvents;
+
+    segments = normalizeSegments(o.segments ?? segments);
+    zones = Array.isArray(o.zones) ? o.zones : zones;
+    events = normalizeEvents(o.events ?? events);
+
+    renderSegTable();
+    safeComputeDraw();
+  }
+
+  function save(){
+    const o = buildSaveObject();
+    localStorage.setItem("passage_graph_planner_save", JSON.stringify(o));
+    $("lastSaved").textContent = new Date().toLocaleString();
+  }
+
+  function load(){
+    const raw = localStorage.getItem("passage_graph_planner_save");
+    if(!raw){ alert("No saved plan found."); return; }
+    applySaveObject(JSON.parse(raw));
+    $("lastSaved").textContent = new Date().toLocaleString();
+  }
+
+  // ---------------------------
+  // Compute + Draw
+  // ---------------------------
+  function safeComputeDraw(){
+    try{
+      const model = compute();
+      latestModel = model;
+      renderUI(model);
+      drawGraph(model, hoverState);
+    } catch(e){
+      hideTip();
+      console.error(e);
+      // lightweight UI feedback
+      $("statPassageTime").textContent = "—";
+      $("statAvgSoa").textContent = "—";
+      $("statComputedEta").textContent = "—";
+      $("statReqAvg").textContent = "—";
+      $("statDelta").textContent = "—";
+      $("statAheadBehind").textContent = "—";
+      $("resultBody").innerHTML = "";
+      latestModel = null;
+      hoverState = null;
+      // show the reason in warning box
+      const warnEl = $("distWarn");
+      warnEl.style.display = "block";
+      warnEl.textContent = `Error: ${String(e.message || e)}`;
+    }
+  }
+
+  // ---------------------------
+  // Wire UI events
+  // ---------------------------
+  function init(){
+    // Set defaults matching your example (as shown in screenshot)
+    $("planName").value = "TPKK to TPS";
+    $("planNamePill").textContent = "TPKK to TPS";
+
+    // ETD local (Malaysia) example: 2025-12-30 11:00
+    $("etdDT").value = "2025-12-30T11:00";
+    $("tz").value = "+08:00";
+
+    // Target ETA example: 2025-12-31 08:00
+    $("targetEta").value = "2025-12-31T08:00";
+
+    $("totalDist").value = 300;
+    $("checkT").value = 10;
+
+    renderSegTable();
+
+    // Inputs auto compute
+    ["planName","etdDT","tz","totalDist","targetEta","checkT","nonAdvanceH"].forEach(id=>{
+      $(id).addEventListener("input", () => safeComputeDraw());
+    });
+
+    ["showAvg","showZones","showEvents"].forEach(id=>{
+      $(id).addEventListener("change", () => safeComputeDraw());
+    });
+
+    $("btnCompute").onclick = safeComputeDraw;
+    $("btnReset").onclick = () => { init(); };
+    $("btnAddSeg").onclick = () => {
+      segments.push({name:`Segment ${segments.length+1}`, dist:10, plan:10, cur:0, wind:0});
+      renderSegTable(); safeComputeDraw();
+    };
+    $("btnRemoveSeg").onclick = () => {
+      if(segments.length>1) segments.pop();
+      renderSegTable(); safeComputeDraw();
+    };
+    $("btnLoadExample").onclick = () => {
+      segments = [
+        { name:"TPKK-PT X", dist:8.29, plan:10, cur:1, wind:0 },
+        { name:"PT X–PU Banggi–Terumbu Gala", dist:77.82, plan:14, cur:-2, wind:0 },
+        { name:"Fairway Outer–Sandakan", dist:14.10, plan:12, cur:3, wind:0 }
+      ];
+      zones = [{ t0: 2.5, t1: 6.5, label:"Current/Tidal zone" }];
+      events = [{ name:"EX — MOB", t:10, note:"maintain ZERO PIM" }];
+      renderSegTable(); safeComputeDraw();
+    };
+
+    $("btnAddZone").onclick = () => {
+      zones.push({t0:2, t1:3, label:`Zone ${zones.length+1}`});
+      safeComputeDraw();
+    };
+    $("btnAddEvent").onclick = () => openEventModal();
+    $("btnDelEvent").onclick = () => {
+      events = [];
+      safeComputeDraw();
+    };
+
+    $("btnNew").onclick = () => {
+      localStorage.removeItem("passage_graph_planner_save");
+      alert("Cleared saved plan (local only).");
+    };
+    $("btnSave").onclick = save;
+    $("btnLoad").onclick = load;
+    $("btnExportJson").onclick = exportJSON;
+    $("btnExportCsv").onclick = exportCSV;
+    $("btnPrint").onclick = () => window.print();
+
+    // Panel resizing
+    if(resizer){
+      const savedW = Number(localStorage.getItem("passage_left_w"));
+      if(isFinite(savedW) && savedW>0) setLeftWidth(savedW);
+      resizer.addEventListener("mousedown", startResize);
+    }
+    window.addEventListener("mousemove", onResizeMove);
+    window.addEventListener("mouseup", stopResize);
+
+    // Event modal
+    $("eventClose").onclick = closeEventModal;
+    $("eventType").addEventListener("change", toggleEventFields);
+    $("eventSave").onclick = saveEventFromModal;
+    $("eventModal").addEventListener("click",(e)=>{ if(e.target.id==="eventModal") closeEventModal(); });
+
+    // Tooltip events
+    cv.addEventListener("mousemove", onMove);
+    cv.addEventListener("mouseleave", onLeave);
+
+    // first draw
+    safeComputeDraw();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
+
+//DONE BY @BANGZAI
